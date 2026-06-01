@@ -8,9 +8,9 @@
         "tsx"
       ],
       "command": [
-        "npx",
-        "--",
-        "typescript-language-server",
+        "cmd",
+        "/c",
+        "vtsls",
         "--stdio"
       ],
       "rootDir": "."
