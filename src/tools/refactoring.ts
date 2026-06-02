@@ -229,4 +229,7 @@ export const renameSymbolStrictTool: ToolDefinition = {
   },
 };
 
-export const refactoringTools: ToolDefinition[] = [renameSymbolTool, renameSymbolStrictTool];
+export const refactoringTools: ToolDefinition[] = [
+  // renameSymbolTool,
+  renameSymbolStrictTool,
+];

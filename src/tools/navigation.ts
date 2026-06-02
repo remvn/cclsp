@@ -332,8 +332,8 @@ export const findDefinitionStrictTool: ToolDefinition = {
 };
 
 export const navigationTools: ToolDefinition[] = [
-  findDefinitionTool,
-  findReferencesTool,
+  // findDefinitionTool,
+  // findReferencesTool,
   findImplementationTool,
   findReferencesStrictTool,
   findDefinitionStrictTool,
