@@ -12,7 +12,8 @@ import { registerTools } from '../tools/registry.js';
 import { serverTools } from '../tools/server.js';
 import { symbolTools } from '../tools/symbols.js';
 import { VERSION } from '../version.js';
-import { main as setupMain } from './setup.js' 
+import { main as setupMain } from './setup.js';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp';
 
 // Handle subcommands
 const args = process.argv.slice(2);
@@ -43,6 +44,16 @@ const server = new Server(
     capabilities: {
       tools: {},
     },
+  }
+);
+
+const mcpServer = new McpServer(
+  {
+    name: 'cclsp',
+    version: VERSION,
+  },
+  {
+    capabilities: { tools: {} },
   }
 );
 
