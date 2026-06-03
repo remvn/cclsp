@@ -1,4 +1,4 @@
-import { resolvePath, textResult } from './helpers.js';
+import { fromLspLine, resolvePath, textResult } from './helpers.js';
 import type { ToolDefinition } from './registry.js';
 
 export const getDiagnosticsTool: ToolDefinition = {
@@ -41,7 +41,7 @@ export const getDiagnosticsTool: ToolDefinition = {
         const source = diag.source ? ` (${diag.source})` : '';
         const { start, end } = diag.range;
 
-        return `• ${severity}${code}${source}: ${diag.message}\n  Location: Line ${start.line}, Column ${start.character} to Line ${end.line}, Column ${end.character}`;
+        return `• ${severity}${code}${source}: ${diag.message}\n  Location: Line ${fromLspLine(start.line)}, Column ${start.character} to Line ${fromLspLine(end.line)}, Column ${end.character}`;
       });
 
       return textResult(

@@ -1,4 +1,4 @@
-import { resolvePath, textResult } from './helpers.js';
+import { resolvePath, textResult, toLspLine } from './helpers.js';
 import type { ToolDefinition } from './registry.js';
 
 export const getHoverTool: ToolDefinition = {
@@ -14,7 +14,8 @@ export const getHoverTool: ToolDefinition = {
       },
       line: {
         type: 'number',
-        description: 'The line number (0-indexed)',
+        description: 'The line number (1-indexed)',
+        minimum: 1,
       },
       character: {
         type: 'number',
@@ -32,7 +33,7 @@ export const getHoverTool: ToolDefinition = {
     const absolutePath = resolvePath(file_path);
 
     try {
-      const result = await client.hover(absolutePath, { line, character });
+      const result = await client.hover(absolutePath, { line: toLspLine(line), character });
 
       if (!result) {
         return textResult(`No hover information available at ${file_path}:${line}:${character}`);

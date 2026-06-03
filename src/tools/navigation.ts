@@ -1,6 +1,13 @@
 import { logger } from '../logger.js';
 import type { LSPClient } from '../lsp-client.js';
-import { formatLocations, resolvePath, textResult, withWarning } from './helpers.js';
+import {
+  formatLocations,
+  fromLspLine,
+  resolvePath,
+  textResult,
+  toLspLine,
+  withWarning,
+} from './helpers.js';
 import type { ToolDefinition } from './registry.js';
 
 export const findDefinitionTool: ToolDefinition = {
@@ -58,7 +65,7 @@ export const findDefinitionTool: ToolDefinition = {
         if (locations.length > 0) {
           const locationResults = formatLocations(locations);
           results.push(
-            `Results for ${match.name} (${client.symbolKindToString(match.kind)}) at ${file_path}:${match.position.line}:${match.position.character}:\n${locationResults}`
+            `Results for ${match.name} (${client.symbolKindToString(match.kind)}) at ${file_path}:${fromLspLine(match.position.line)}:${match.position.character}:\n${locationResults}`
           );
         } else {
           logger.debug(
@@ -148,7 +155,7 @@ export const findReferencesTool: ToolDefinition = {
         if (locations.length > 0) {
           const locationResults = formatLocations(locations);
           results.push(
-            `Results for ${match.name} (${client.symbolKindToString(match.kind)}) at ${file_path}:${match.position.line}:${match.position.character}:\n${locationResults}`
+            `Results for ${match.name} (${client.symbolKindToString(match.kind)}) at ${file_path}:${fromLspLine(match.position.line)}:${match.position.character}:\n${locationResults}`
           );
         }
       } catch (_error) {
@@ -182,7 +189,8 @@ export const findImplementationTool: ToolDefinition = {
       },
       line: {
         type: 'number',
-        description: 'The line number (0-indexed)',
+        description: 'The line number (1-indexed)',
+        minimum: 1,
       },
       character: {
         type: 'number',
@@ -201,7 +209,7 @@ export const findImplementationTool: ToolDefinition = {
 
     try {
       const locations = await client.findImplementation(absolutePath, {
-        line,
+        line: toLspLine(line),
         character,
       });
 
@@ -233,7 +241,8 @@ export const findReferencesStrictTool: ToolDefinition = {
       },
       line: {
         type: 'number',
-        description: 'The line number (0-indexed)',
+        description: 'The line number (1-indexed)',
+        minimum: 1,
       },
       character: {
         type: 'number',
@@ -264,7 +273,7 @@ export const findReferencesStrictTool: ToolDefinition = {
     try {
       const locations = await client.findReferences(
         absolutePath,
-        { line, character },
+        { line: toLspLine(line), character },
         include_declaration
       );
 
@@ -296,7 +305,8 @@ export const findDefinitionStrictTool: ToolDefinition = {
       },
       line: {
         type: 'number',
-        description: 'The line number (0-indexed)',
+        description: 'The line number (1-indexed)',
+        minimum: 1,
       },
       character: {
         type: 'number',
@@ -314,7 +324,10 @@ export const findDefinitionStrictTool: ToolDefinition = {
     const absolutePath = resolvePath(file_path);
 
     try {
-      const locations = await client.findDefinition(absolutePath, { line, character });
+      const locations = await client.findDefinition(absolutePath, {
+        line: toLspLine(line),
+        character,
+      });
 
       if (locations.length === 0) {
         return textResult(`No definition found at ${file_path}:${line}:${character}`);

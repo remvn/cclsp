@@ -7,12 +7,20 @@ export function resolvePath(filePath: string): string {
   return resolve(filePath);
 }
 
+export function toLspLine(line: number): number {
+  return line - 1;
+}
+
+export function fromLspLine(line: number): number {
+  return line + 1;
+}
+
 export function formatLocations(locations: Location[]): string {
   return locations
     .map((loc) => {
       const filePath = uriToPath(loc.uri);
       const { start } = loc.range;
-      return `${filePath}:${start.line}:${start.character}`;
+      return `${filePath}:${fromLspLine(start.line)}:${start.character}`;
     })
     .join('\n');
 }

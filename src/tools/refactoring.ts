@@ -1,6 +1,6 @@
 import { applyWorkspaceEdit } from '../file-editor.js';
 import { uriToPath } from '../utils.js';
-import { resolvePath, textResult, withWarning } from './helpers.js';
+import { fromLspLine, resolvePath, textResult, toLspLine, withWarning } from './helpers.js';
 import type { ToolDefinition } from './registry.js';
 
 export const renameSymbolTool: ToolDefinition = {
@@ -65,7 +65,7 @@ export const renameSymbolTool: ToolDefinition = {
       const candidatesList = symbolMatches
         .map(
           (match) =>
-            `- ${match.name} (${client.symbolKindToString(match.kind)}) at line ${match.position.line}, character ${match.position.character}`
+            `- ${match.name} (${client.symbolKindToString(match.kind)}) at line ${fromLspLine(match.position.line)}, character ${match.position.character}`
         )
         .join('\n');
 
@@ -93,7 +93,7 @@ export const renameSymbolTool: ToolDefinition = {
           for (const edit of edits) {
             const { start, end } = edit.range;
             changes.push(
-              `  - Line ${start.line}, Column ${start.character} to Line ${end.line}, Column ${end.character}: "${edit.newText}"`
+              `  - Line ${fromLspLine(start.line)}, Column ${start.character} to Line ${fromLspLine(end.line)}, Column ${end.character}: "${edit.newText}"`
             );
           }
         }
@@ -150,7 +150,8 @@ export const renameSymbolStrictTool: ToolDefinition = {
       },
       line: {
         type: 'number',
-        description: 'The line number (0-indexed)',
+        description: 'The line number (1-indexed)',
+        minimum: 1,
       },
       character: {
         type: 'number',
@@ -184,7 +185,11 @@ export const renameSymbolStrictTool: ToolDefinition = {
     const absolutePath = resolvePath(file_path);
 
     try {
-      const workspaceEdit = await client.renameSymbol(absolutePath, { line, character }, new_name);
+      const workspaceEdit = await client.renameSymbol(
+        absolutePath,
+        { line: toLspLine(line), character },
+        new_name
+      );
 
       if (workspaceEdit?.changes && Object.keys(workspaceEdit.changes).length > 0) {
         const changes = [];
@@ -194,7 +199,7 @@ export const renameSymbolStrictTool: ToolDefinition = {
           for (const edit of edits) {
             const { start, end } = edit.range;
             changes.push(
-              `  - Line ${start.line}, Column ${start.character} to Line ${end.line}, Column ${end.character}: "${edit.newText}"`
+              `  - Line ${fromLspLine(start.line)}, Column ${start.character} to Line ${fromLspLine(end.line)}, Column ${end.character}: "${edit.newText}"`
             );
           }
         }

@@ -40,7 +40,7 @@ describe('Position-based Tool Handlers', () => {
   });
 
   describe('find_implementation', () => {
-    it('should pass 0-indexed input directly to LSP', async () => {
+    it('should convert 1-indexed line input to LSP line', async () => {
       mockClient.findImplementation.mockResolvedValue([
         {
           uri: pathToUri(SRC_IMPL),
@@ -57,12 +57,12 @@ describe('Position-based Tool Handlers', () => {
       );
 
       expect(mockClient.findImplementation).toHaveBeenCalledWith(resolve('test.ts'), {
-        line: 4,
+        line: 3,
         character: 9,
       });
     });
 
-    it('should format implementation locations with 0-indexed output', async () => {
+    it('should format implementation locations with 1-indexed output', async () => {
       mockClient.findImplementation.mockResolvedValue([
         {
           uri: pathToUri(SRC_IMPL1),
@@ -81,13 +81,13 @@ describe('Position-based Tool Handlers', () => {
       ]);
 
       const result = await findImplementationTool.handler(
-        { file_path: 'test.ts', line: 0, character: 0 },
+        { file_path: 'test.ts', line: 1, character: 0 },
         asClient(mockClient)
       );
 
       expect(result.content[0]?.text).toContain('Found 2 implementation(s)');
-      expect(result.content[0]?.text).toContain(`${uriToPath(pathToUri(SRC_IMPL1))}:5:0`);
-      expect(result.content[0]?.text).toContain(`${uriToPath(pathToUri(SRC_IMPL2))}:10:4`);
+      expect(result.content[0]?.text).toContain(`${uriToPath(pathToUri(SRC_IMPL1))}:6:0`);
+      expect(result.content[0]?.text).toContain(`${uriToPath(pathToUri(SRC_IMPL2))}:11:4`);
     });
 
     it('should return message when no implementations found', async () => {
@@ -114,11 +114,11 @@ describe('Position-based Tool Handlers', () => {
       );
     });
 
-    it('should handle line 0, character 0 correctly (passes through as 0, 0)', async () => {
+    it('should convert first user-facing line to LSP line 0', async () => {
       mockClient.findImplementation.mockResolvedValue([]);
 
       await findImplementationTool.handler(
-        { file_path: 'test.ts', line: 0, character: 0 },
+        { file_path: 'test.ts', line: 1, character: 0 },
         asClient(mockClient)
       );
 
@@ -130,7 +130,7 @@ describe('Position-based Tool Handlers', () => {
   });
 
   describe('rename_symbol_strict', () => {
-    it('should pass 0-indexed input directly to LSP', async () => {
+    it('should convert 1-indexed line input to LSP line', async () => {
       mockClient.renameSymbol.mockResolvedValue({
         changes: {
           [pathToUri(SRC_TEST)]: [
@@ -158,7 +158,7 @@ describe('Position-based Tool Handlers', () => {
 
       expect(mockClient.renameSymbol).toHaveBeenCalledWith(
         resolve('test.ts'),
-        { line: 4, character: 9 },
+        { line: 3, character: 9 },
         'newName'
       );
     });
@@ -191,7 +191,7 @@ describe('Position-based Tool Handlers', () => {
 
       expect(result.content[0]?.text).toContain('[DRY RUN]');
       expect(result.content[0]?.text).toContain('"newName"');
-      expect(result.content[0]?.text).toContain('Line 5, Column 9');
+      expect(result.content[0]?.text).toContain('Line 6, Column 9');
     });
 
     it('should return message when no rename edits available', async () => {
@@ -250,7 +250,7 @@ describe('Position-based Tool Handlers', () => {
       const result = await renameSymbolStrictTool.handler(
         {
           file_path: 'test.ts',
-          line: 0,
+          line: 1,
           character: 0,
           new_name: 'newName',
           dry_run: true,

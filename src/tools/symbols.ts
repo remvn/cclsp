@@ -1,5 +1,5 @@
 import { uriToPath } from '../utils.js';
-import { resolvePath, textResult } from './helpers.js';
+import { fromLspLine, resolvePath, textResult, toLspLine } from './helpers.js';
 import type { ToolDefinition } from './registry.js';
 
 export const findWorkspaceSymbolsTool: ToolDefinition = {
@@ -29,7 +29,7 @@ export const findWorkspaceSymbolsTool: ToolDefinition = {
       const symbolList = symbols.map((sym) => {
         const filePath = uriToPath(sym.location.uri);
         const { start } = sym.location.range;
-        return `• ${sym.name} (${client.symbolKindToString(sym.kind)}) at ${filePath}:${start.line}:${start.character}`;
+        return `• ${sym.name} (${client.symbolKindToString(sym.kind)}) at ${filePath}:${fromLspLine(start.line)}:${start.character}`;
       });
 
       return textResult(
@@ -56,7 +56,8 @@ export const prepareCallHierarchyTool: ToolDefinition = {
       },
       line: {
         type: 'number',
-        description: 'The line number (0-indexed)',
+        description: 'The line number (1-indexed)',
+        minimum: 1,
       },
       character: {
         type: 'number',
@@ -75,7 +76,7 @@ export const prepareCallHierarchyTool: ToolDefinition = {
 
     try {
       const items = await client.prepareCallHierarchy(absolutePath, {
-        line,
+        line: toLspLine(line),
         character,
       });
 
@@ -86,7 +87,7 @@ export const prepareCallHierarchyTool: ToolDefinition = {
       const itemList = items.map((item) => {
         const filePath = uriToPath(item.uri);
         const { start } = item.selectionRange;
-        return `• ${item.name} (${client.symbolKindToString(item.kind)}) at ${filePath}:${start.line}:${start.character}${item.detail ? ` - ${item.detail}` : ''}`;
+        return `• ${item.name} (${client.symbolKindToString(item.kind)}) at ${filePath}:${fromLspLine(start.line)}:${start.character}${item.detail ? ` - ${item.detail}` : ''}`;
       });
 
       return textResult(
@@ -113,7 +114,8 @@ export const getIncomingCallsTool: ToolDefinition = {
       },
       line: {
         type: 'number',
-        description: 'The line number (0-indexed)',
+        description: 'The line number (1-indexed)',
+        minimum: 1,
       },
       character: {
         type: 'number',
@@ -132,7 +134,7 @@ export const getIncomingCallsTool: ToolDefinition = {
 
     try {
       const items = await client.prepareCallHierarchy(absolutePath, {
-        line,
+        line: toLspLine(line),
         character,
       });
 
@@ -147,7 +149,7 @@ export const getIncomingCallsTool: ToolDefinition = {
           const filePath = uriToPath(call.from.uri);
           const { start } = call.from.selectionRange;
           allCalls.push(
-            `• ${call.from.name} (${client.symbolKindToString(call.from.kind)}) at ${filePath}:${start.line}:${start.character}`
+            `• ${call.from.name} (${client.symbolKindToString(call.from.kind)}) at ${filePath}:${fromLspLine(start.line)}:${start.character}`
           );
         }
       }
@@ -180,7 +182,8 @@ export const getOutgoingCallsTool: ToolDefinition = {
       },
       line: {
         type: 'number',
-        description: 'The line number (0-indexed)',
+        description: 'The line number (1-indexed)',
+        minimum: 1,
       },
       character: {
         type: 'number',
@@ -199,7 +202,7 @@ export const getOutgoingCallsTool: ToolDefinition = {
 
     try {
       const items = await client.prepareCallHierarchy(absolutePath, {
-        line,
+        line: toLspLine(line),
         character,
       });
 
@@ -214,7 +217,7 @@ export const getOutgoingCallsTool: ToolDefinition = {
           const filePath = uriToPath(call.to.uri);
           const { start } = call.to.selectionRange;
           allCalls.push(
-            `• ${call.to.name} (${client.symbolKindToString(call.to.kind)}) at ${filePath}:${start.line}:${start.character}`
+            `• ${call.to.name} (${client.symbolKindToString(call.to.kind)}) at ${filePath}:${fromLspLine(start.line)}:${start.character}`
           );
         }
       }
