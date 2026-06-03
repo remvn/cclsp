@@ -12,6 +12,7 @@ import { registerTools } from '../tools/registry.js';
 import { serverTools } from '../tools/server.js';
 import { symbolTools } from '../tools/symbols.js';
 import { VERSION } from '../version.js';
+import { main as setupMain } from './setup.js' 
 
 // Handle subcommands
 const args = process.argv.slice(2);
@@ -19,8 +20,7 @@ if (args.length > 0) {
   const subcommand = args[0];
 
   if (subcommand === 'setup') {
-    const { main } = await import('./setup.js');
-    await main();
+    await setupMain();
     process.exit(0);
   } else {
     console.error(`Unknown subcommand: ${subcommand}`);

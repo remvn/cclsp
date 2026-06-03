@@ -8,8 +8,9 @@
   },
   "type": "module",
   "scripts": {
-    "build": "bun build --target=node --outdir=dist index.ts",
-    "dev": "bun run --watch index.ts",
+    "build": "bun build --target=node --outdir=dist ./src/cmd/index.ts",
+    "dev": "bun run --watch ./src/cmd/index.ts",
+    "setup": "bun run ./src/cmd/index.ts setup",
     "start": "node dist/index.js",
     "test": "bun test",
     "test:execution": "RUN_EXECUTION_TESTS=1 bun test src/setup-execution.test.ts",
