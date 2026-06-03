@@ -2,16 +2,16 @@
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { logger } from './src/logger.js';
-import { LSPClient } from './src/lsp-client.js';
-import { diagnosticsTools } from './src/tools/diagnostics.js';
-import { hoverTools } from './src/tools/hover.js';
-import { navigationTools } from './src/tools/navigation.js';
-import { refactoringTools } from './src/tools/refactoring.js';
-import { registerTools } from './src/tools/registry.js';
-import { serverTools } from './src/tools/server.js';
-import { symbolTools } from './src/tools/symbols.js';
-import { VERSION } from './src/version.js';
+import { logger } from '../logger.js';
+import { LSPClient } from '../lsp-client.js';
+import { diagnosticsTools } from '../tools/diagnostics.js';
+import { hoverTools } from '../tools/hover.js';
+import { navigationTools } from '../tools/navigation.js';
+import { refactoringTools } from '../tools/refactoring.js';
+import { registerTools } from '../tools/registry.js';
+import { serverTools } from '../tools/server.js';
+import { symbolTools } from '../tools/symbols.js';
+import { VERSION } from '../version.js';
 
 // Handle subcommands
 const args = process.argv.slice(2);
@@ -19,7 +19,7 @@ if (args.length > 0) {
   const subcommand = args[0];
 
   if (subcommand === 'setup') {
-    const { main } = await import('./src/setup.js');
+    const { main } = await import('./setup.js');
     await main();
     process.exit(0);
   } else {
