@@ -1,15 +1,35 @@
 import { describe, expect, test } from 'bun:test';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import type { LSPClient } from '../lsp-client.js';
 import { type ToolDefinition, registerTools } from './registry.js';
 
-type Handler = (request: { params: Record<string, unknown> }) => Promise<unknown>;
+type Handler = (args: Record<string, unknown>) => Promise<unknown>;
+
+type RegisteredTool = {
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+  handler: Handler;
+};
+
+type ToolConfig = {
+  description?: string;
+  inputSchema?: Record<string, unknown>;
+};
 
 class MockServer {
-  handlers = new Map<unknown, Handler>();
+  tools = new Map<string, RegisteredTool>();
 
-  setRequestHandler(schema: unknown, handler: Handler): void {
-    this.handlers.set(schema, handler);
+  registerTool(
+    name: string,
+    config: ToolConfig,
+    handler: Handler
+  ): void {
+    this.tools.set(name, {
+      name,
+      description: config.description ?? '',
+      inputSchema: config.inputSchema ?? {},
+      handler,
+    });
   }
 }
 
@@ -37,14 +57,14 @@ function createTool(name = 'find_definition', calls: string[] = []): ToolDefinit
   };
 }
 
-function getCallHandler(server: MockServer): Handler {
-  const handler = server.handlers.get(CallToolRequestSchema);
-  if (!handler) throw new Error('Call tool handler was not registered');
-  return handler;
+function getToolHandler(server: MockServer, name: string): Handler {
+  const tool = server.tools.get(name);
+  if (!tool) throw new Error(`${name} tool was not registered`);
+  return tool.handler;
 }
 
 describe('registerTools', () => {
-  test('lists registered tools', async () => {
+  test('registers tools', async () => {
     const server = new MockServer();
     const client = createMockClient({
       success: false,
@@ -55,18 +75,10 @@ describe('registerTools', () => {
 
     registerTools(server as never, [createTool()], client);
 
-    const handler = server.handlers.get(ListToolsRequestSchema);
-    if (!handler) throw new Error('List tools handler was not registered');
-
-    const result = await handler({ params: {} });
-    expect(result).toEqual({
-      tools: [
-        {
-          name: 'find_definition',
-          description: 'Test tool',
-          inputSchema: { type: 'object' },
-        },
-      ],
+    expect(server.tools.get('find_definition')).toMatchObject({
+      name: 'find_definition',
+      description: 'Test tool',
+      inputSchema: { type: 'object' },
     });
   });
 
@@ -85,7 +97,7 @@ describe('registerTools', () => {
 
     registerTools(server as never, [createTool('find_definition', calls)], client);
 
-    await getCallHandler(server)({ params: { name: 'find_definition', arguments: {} } });
+    await getToolHandler(server, 'find_definition')({});
 
     expect(calls).toEqual(['restart', 'handler']);
   });
@@ -105,7 +117,7 @@ describe('registerTools', () => {
 
     registerTools(server as never, [createTool('restart_server', calls)], client);
 
-    await getCallHandler(server)({ params: { name: 'restart_server', arguments: {} } });
+    await getToolHandler(server, 'restart_server')({});
 
     expect(calls).toEqual(['handler']);
   });
@@ -122,9 +134,7 @@ describe('registerTools', () => {
 
     registerTools(server as never, [createTool('find_definition', calls)], client);
 
-    const result = await getCallHandler(server)({
-      params: { name: 'find_definition', arguments: {} },
-    });
+    const result = await getToolHandler(server, 'find_definition')({});
 
     expect(result).toEqual({ content: [{ type: 'text', text: 'ok' }] });
     expect(calls).toEqual(['handler']);
@@ -142,9 +152,7 @@ describe('registerTools', () => {
 
     registerTools(server as never, [createTool('find_definition', calls)], client);
 
-    const result = await getCallHandler(server)({
-      params: { name: 'find_definition', arguments: {} },
-    });
+    const result = await getToolHandler(server, 'find_definition')({});
 
     expect(result).toEqual({
       content: [
@@ -158,24 +166,30 @@ describe('registerTools', () => {
     expect(calls).toEqual([]);
   });
 
-  test('returns an error for unknown tools', async () => {
+  test('passes arguments to the tool handler', async () => {
     const server = new MockServer();
     const client = createMockClient({
-      success: true,
+      success: false,
       restarted: [],
       failed: [],
-      message: 'Successfully restarted 0 LSP server(s)',
+      message: 'No LSP servers are currently running',
     });
+    let receivedArgs: Record<string, unknown> | undefined;
+    const tool: ToolDefinition = {
+      name: 'find_definition',
+      description: 'Test tool',
+      inputSchema: { type: 'object' },
+      handler: async (args) => {
+        receivedArgs = args;
+        return { content: [{ type: 'text', text: 'ok' }] };
+      },
+    };
 
-    registerTools(server as never, [createTool()], client);
+    registerTools(server as never, [tool], client);
 
-    const result = await getCallHandler(server)({
-      params: { name: 'missing_tool', arguments: {} },
-    });
+    const result = await getToolHandler(server, 'find_definition')({ line: 10 });
 
-    expect(result).toEqual({
-      content: [{ type: 'text', text: 'Error: Unknown tool: missing_tool' }],
-      isError: true,
-    });
+    expect(result).toEqual({ content: [{ type: 'text', text: 'ok' }] });
+    expect(receivedArgs).toEqual({ line: 10 });
   });
 });

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { logger } from '../logger.js';
 import { LSPClient } from '../lsp-client.js';
@@ -13,7 +13,6 @@ import { serverTools } from '../tools/server.js';
 import { symbolTools } from '../tools/symbols.js';
 import { VERSION } from '../version.js';
 import { main as setupMain } from './setup.js';
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp';
 
 // Handle subcommands
 const args = process.argv.slice(2);
@@ -35,27 +34,10 @@ if (args.length > 0) {
 
 const lspClient = new LSPClient();
 
-const server = new Server(
-  {
-    name: 'cclsp',
-    version: VERSION,
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-const mcpServer = new McpServer(
-  {
-    name: 'cclsp',
-    version: VERSION,
-  },
-  {
-    capabilities: { tools: {} },
-  }
-);
+const server = new McpServer({
+  name: 'cclsp',
+  version: VERSION,
+});
 
 const allTools = [
   ...navigationTools,
